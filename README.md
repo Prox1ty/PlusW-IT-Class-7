@@ -1,5 +1,7 @@
 # Broken Flask + Postgres: Docker Debugging Exercise
 
+LinkedIn post: https://www.linkedin.com/feed/update/urn:li:activity:7539795106804092929/
+
 A small Flask app that counts page visits in a PostgreSQL database, run with Docker Compose. I started with a deliberately broken setup and debugged it step by step, using build errors, `docker logs`, and `docker inspect`-style checks.
 
 Built as the hands-on project for Class 6 (AI-Assisted Debugging of Docker Builds and Image Issues) of the Plus W IT training course.
