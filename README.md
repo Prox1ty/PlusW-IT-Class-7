@@ -1,23 +1,52 @@
-# Broken Flask + Postgres: Docker Debugging Exercise
+# Flask + Postgres with Jenkins CI
 
-LinkedIn post: https://www.linkedin.com/feed/update/urn:li:activity:7539795106804092929/
+A small Flask app that counts page visits in a PostgreSQL database, run with Docker Compose. This repo builds on my Class 6 Docker debugging exercise and adds the Class 7 work: Jenkins on AWS EC2, part of the Plus W IT training course.
 
-A small Flask app that counts page visits in a PostgreSQL database, run with Docker Compose. I started with a deliberately broken setup and debugged it step by step, using build errors, `docker logs`, and `docker inspect`-style checks.
+## Class 7: Jenkins on AWS EC2
 
-Built as the hands-on project for Class 6 (AI-Assisted Debugging of Docker Builds and Image Issues) of the Plus W IT training course.
+### Server setup
 
-## What it does
+- Ubuntu EC2 instance
+- Java 21 and Jenkins (LTS) from the official Jenkins apt repository
+- Security group: ports 22 and 8080
 
-Each request to `/` creates a `visits` table if needed, inserts a row, and returns the total, e.g. `Visits: 3`. The count is stored in Postgres in a named volume, so it survives container restarts.
+```bash
+sudo apt update
+sudo apt install -y fontconfig openjdk-21-jre
+sudo mkdir -p /etc/apt/keyrings
+sudo wget -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+sudo apt update
+sudo apt install -y jenkins git
+sudo systemctl enable --now jenkins
+```
+
+### Freestyle job
+
+The job pulls the `main` branch of this repo and runs this shell step:
+
+```bash
+ls -l
+find . -name "*.py" -exec python3 -m py_compile {} +
+echo "Build OK"
+```
+
+It checks the Python files for syntax errors. It does not run or test the app.
+
+The `Jenkinsfile` is a simple example of Build, Test and Deploy stages that only print messages. The Freestyle job does not use it.
+
+## The app
+
+Each request to `/` creates a `visits` table if needed, inserts a row, and returns the total, e.g. `Visits: 3`. The count is stored in a named volume, so it survives container restarts.
 
 ## Project structure
 
 ```
-flask-broken/
 ├── app.py                # Flask app (connects to Postgres via env vars)
 ├── requirements.txt      # Python dependencies
 ├── Dockerfile            # Builds the web image
 ├── docker-compose.yaml   # Runs web + db together
+├── Jenkinsfile           # Example pipeline
 ├── .env.example          # Template for required environment variables
 ├── .dockerignore         # Keeps .env out of the image
 └── .gitignore            # Keeps .env out of Git
@@ -57,39 +86,7 @@ Set in `.env` (never commit this file):
 
 Compose also sets `DB_HOST=db` for the web service. `db` is the Postgres service name, which Docker's internal DNS resolves to its container.
 
-## Screenshots
-
-### 1. Build error: typo in `COPY`
-Docker points to the exact Dockerfile line with `>>>`. The root cause is at the bottom of the output.
-
-![COPY typo build error](screenshots/01-copy-typo-build-error.png)
-
-### 2. Dependency error: version does not exist
-`pip` lists every available version, which makes the wrong pin easy to spot.
-
-![pip version error](screenshots/02-pip-version-error.png)
-
-### 3. Runtime error: container exits immediately
-The build succeeded, but the app crashed at start. `docker ps -a` shows `Exited (1)`, and `docker logs` shows the missing module.
-
-![Container exits with code 1](screenshots/03-module-not-found-exit1.png)
-
-### 4. Database connection refused
-Inside the web container, `localhost` is the container itself, not Postgres. The fix is to use the Compose service name `db`.
-
-![Database connection refused](screenshots/04-db-connection-refused-500.png)
-
-### 5. File permissions with a non-root user
-Before: `/app` is owned by root and the app user cannot write. After: `chown -R appuser /app` fixes it.
-
-![Permission denied before and after](screenshots/05-permission-denied-before-after.png)
-
-### 6. Data persists in a named volume
-After `docker compose down` and `up -d`, the visit counter keeps counting instead of resetting.
-
-![Volume persistence](screenshots/06-volume-persists-visits-3.png)
-
-## Bugs found and fixed
+## Class 6: bugs found and fixed
 
 | # | Stage | Symptom | Root cause | Fix |
 |---|---|---|---|---|
@@ -109,4 +106,4 @@ After `docker compose down` and `up -d`, the visit counter keeps counting instea
 - `localhost` means "this machine", and inside a container that is the container itself.
 - Copy `requirements.txt` and install before copying the code, so the layer cache skips `pip install` on code edits.
 - Run as a non-root user, and keep secrets out of images with `.dockerignore`.
-- Fix one thing at a time and rebuild after each fix.
+- A Jenkins Freestyle job can pull code from GitHub and check it on each build.
