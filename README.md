@@ -107,3 +107,26 @@ Compose also sets `DB_HOST=db` for the web service. `db` is the Postgres service
 - Copy `requirements.txt` and install before copying the code, so the layer cache skips `pip install` on code edits.
 - Run as a non-root user, and keep secrets out of images with `.dockerignore`.
 - A Jenkins Freestyle job can pull code from GitHub and check it on each build.
+
+## Screenshots
+
+### Jenkins service running
+![Service running](screenshots/01-jenkins-service-running.png)
+
+### Setup wizard
+![Setup wizard](screenshots/02-setup-wizard.png)
+
+### Dashboard
+![Dashboard](screenshots/03-dashboard.png)
+
+### Build stuck: /tmp too small, so the node was offline
+![Waiting for executor](screenshots/04-build-waiting-for-executor.png)
+
+### First successful build
+![Build success](screenshots/05-first-build-success.png)
+
+### Console output, build #1
+![Console 1](screenshots/06-console-output-build-1.png)
+
+### Console output, build #2
+![Console 2](screenshots/07-console-output-build-2.png)
