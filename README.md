@@ -1,3 +1,4 @@
+LinkedIn Post: https://lnkd.in/p/ef_z6_Uj
 # Flask + Postgres with Jenkins CI
 
 A small Flask app that counts page visits in a PostgreSQL database, run with Docker Compose. This repo builds on my Class 6 Docker debugging exercise and adds the Class 7 work: Jenkins on AWS EC2, part of the Plus W IT training course.
